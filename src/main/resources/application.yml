@@ -36,6 +36,11 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
 
+  app:
+    payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
+    signature-tolerance-seconds: 300
+
 server:
   port: 8080
 
