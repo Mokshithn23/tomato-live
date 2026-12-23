@@ -1,7 +1,10 @@
-package com.tomato.tomato_live.auth.entity;
+
+package com.tomato.tomato_live.restaurant.entity;
 
 import java.time.Instant;
 import java.util.UUID;
+
+import com.tomato.tomato_live.auth.entity.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -51,7 +54,11 @@ public class Restaurant {
     @Column(nullable = false)
     private boolean active = true;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(
+            name = "created_at",
+            nullable = false,
+            updatable = false
+    )
     private Instant createdAt;
 
     @PrePersist

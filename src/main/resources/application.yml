@@ -60,6 +60,7 @@ app:
 
   eval:
     enabled: ${EVAL_ENABLED:false}
+    # enabled: true
 
   payment:
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
