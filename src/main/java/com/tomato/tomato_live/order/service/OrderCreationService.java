@@ -22,7 +22,11 @@ import com.tomato.tomato_live.order.repository.OrderItemRepository;
 import com.tomato.tomato_live.order.repository.OrderRepository;
 import com.tomato.tomato_live.restaurant.entity.Restaurant;
 import com.tomato.tomato_live.restaurant.repository.RestaurantRepository;
+import com.tomato.tomato_live.order.entity.IdempotencyKey;
 
+import com.tomato.tomato_live.order.repository.IdempotencyKeyRepository;
+
+import org.springframework.transaction.annotation.Propagation;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -43,10 +47,11 @@ public class OrderCreationService {
 
     private final OrderMapper orderMapper;
 
-
-    @Transactional
+    private final IdempotencyKeyRepository idempotencyKeyRepository;
+    
+    @Transactional(propagation=Propagation.REQUIRES_NEW)
     public OrderResponse createOrder(
-            CreateOrderRequest request
+            CreateOrderRequest request, String idempotencyKey, String requestHash
     ) {
 
         // Step 1: Identify authenticated customer
@@ -123,6 +128,19 @@ public class OrderCreationService {
                 customer.getUser(),
                 "Order placed"
         );
+
+        // Idempotency record
+        IdempotencyKey keyRecord= new IdempotencyKey();
+
+        keyRecord.setCustomer(customer);
+
+        keyRecord.setIdempotencyKey(idempotencyKey);
+
+        keyRecord.setRequestHash(requestHash);
+
+        keyRecord.setOrder(savedOrder);
+        
+        idempotencyKeyRepository.saveAndFlush(keyRecord);
 
 
         // Step 8: Return response
