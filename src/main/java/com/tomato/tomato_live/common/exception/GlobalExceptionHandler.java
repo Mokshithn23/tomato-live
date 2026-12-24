@@ -58,39 +58,39 @@ public class GlobalExceptionHandler {
         }
 
 
-@ExceptionHandler(
-        AuthenticationCredentialsNotFoundException.class
-)
-public ResponseEntity<ErrorResponse>
-handleAuthenticationRequired(
+        @ExceptionHandler(
+                AuthenticationCredentialsNotFoundException.class
+        )
+        public ResponseEntity<ErrorResponse>
+        handleAuthenticationRequired(
 
-        AuthenticationCredentialsNotFoundException ex,
+                AuthenticationCredentialsNotFoundException ex,
 
-        HttpServletRequest request
+                HttpServletRequest request
 
-) {
+        ) {
 
-    ErrorResponse response = new ErrorResponse(
+        ErrorResponse response = new ErrorResponse(
 
-            Instant.now(),
+                Instant.now(),
 
-            HttpStatus.UNAUTHORIZED.value(),
+                HttpStatus.UNAUTHORIZED.value(),
 
-            HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
 
-            "UNAUTHORIZED",
+                "UNAUTHORIZED",
 
-            "Authentication is required",
+                "Authentication is required",
 
-            request.getRequestURI(),
+                request.getRequestURI(),
 
-            Map.of()
-    );
+                Map.of()
+        );
 
-    return ResponseEntity
-            .status(HttpStatus.UNAUTHORIZED)
-            .body(response);
-}
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(response);
+        }
 
 
 
@@ -329,6 +329,36 @@ handleAuthenticationRequired(
                 Map.of()
         );
     }
+
+
+    @ExceptionHandler(InvalidSignatureException.class)
+        public ResponseEntity<ErrorResponse> handleInvalidSignature(
+                InvalidSignatureException exception,
+                HttpServletRequest request
+        ) {
+
+        ErrorResponse response = new ErrorResponse(
+
+                Instant.now(),
+
+                HttpStatus.UNAUTHORIZED.value(),
+
+                "Unauthorized",
+
+                "INVALID_WEBHOOK_SIGNATURE",
+
+                "Webhook signature verification failed",
+
+                request.getRequestURI(),
+
+                Map.of()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(response);
+    }
+
 
     private ResponseEntity<ErrorResponse> buildResponse(
             HttpStatus status,

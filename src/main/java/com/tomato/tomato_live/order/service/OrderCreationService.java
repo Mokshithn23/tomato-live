@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.tomato.tomato_live.common.exception.ResourceNotFoundException;
@@ -14,19 +15,19 @@ import com.tomato.tomato_live.customer.entity.Customer;
 import com.tomato.tomato_live.order.dto.CreateOrderRequest;
 import com.tomato.tomato_live.order.dto.OrderItemRequest;
 import com.tomato.tomato_live.order.dto.OrderResponse;
+import com.tomato.tomato_live.order.entity.IdempotencyKey;
 import com.tomato.tomato_live.order.entity.Order;
 import com.tomato.tomato_live.order.entity.OrderItem;
 import com.tomato.tomato_live.order.enums.OrderStatus;
 import com.tomato.tomato_live.order.mapper.OrderMapper;
+import com.tomato.tomato_live.order.repository.IdempotencyKeyRepository;
 import com.tomato.tomato_live.order.repository.OrderItemRepository;
 import com.tomato.tomato_live.order.repository.OrderRepository;
+import com.tomato.tomato_live.payment.entity.Payment;
+import com.tomato.tomato_live.payment.service.PaymentService;
 import com.tomato.tomato_live.restaurant.entity.Restaurant;
 import com.tomato.tomato_live.restaurant.repository.RestaurantRepository;
-import com.tomato.tomato_live.order.entity.IdempotencyKey;
 
-import com.tomato.tomato_live.order.repository.IdempotencyKeyRepository;
-
-import org.springframework.transaction.annotation.Propagation;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -48,109 +49,99 @@ public class OrderCreationService {
     private final OrderMapper orderMapper;
 
     private final IdempotencyKeyRepository idempotencyKeyRepository;
+
+    private final PaymentService paymentService;
     
-    @Transactional(propagation=Propagation.REQUIRES_NEW)
-    public OrderResponse createOrder(
-            CreateOrderRequest request, String idempotencyKey, String requestHash
-    ) {
+    
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+public OrderResponse createOrder(
+        CreateOrderRequest request,
+        String idempotencyKey,
+        String requestHash
+) {
 
-        // Step 1: Identify authenticated customer
-
-        Customer customer =
-                actorAccessService.getCurrentCustomer();
-
-
-        // Step 2: Verify restaurant
-
-        Restaurant restaurant = restaurantRepository
-                .findByIdAndActiveTrue(
-                        request.restaurantId()
-                )
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Active restaurant not found"
-                        )
-                );
+    Customer customer =
+            actorAccessService.getCurrentCustomer();
 
 
-        // Step 3: Calculate order total
-
-        BigDecimal total =
-                orderPricingService.calculateTotal(
-                        request.items()
-                );
-
-
-        // Step 4: Create order entity
-
-        Order order = new Order();
-
-        order.setCustomer(customer);
-
-        order.setRestaurant(restaurant);
-
-        order.setStatus(OrderStatus.PLACED);
-
-        order.setTotal(total);
-
-        order.setDeliveryAddress(
-                request.deliveryAddress().trim()
-        );
-
-        order.setDeliveryLatitude(
-                request.deliveryLatitude().doubleValue()
-        );
-
-        order.setDeliveryLongitude(
-                request.deliveryLongitude().doubleValue()
-        );
+    Restaurant restaurant = restaurantRepository
+            .findByIdAndActiveTrue(request.restaurantId())
+            .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                            "Active restaurant not found"
+                    )
+            );
 
 
-        // Step 5: Save order
-
-        Order savedOrder = orderRepository.save(order);
-
-
-        // Step 6: Create and save order items
-
-        List<OrderItem> savedItems = saveOrderItems(
-                savedOrder,
-                request.items()
-        );
+    BigDecimal total =
+            orderPricingService.calculateTotal(
+                    request.items()
+            );
 
 
-        // Step 7: Record initial status history
+    Order order = new Order();
 
-        orderHistoryService.recordStatusChange(
-                savedOrder,
-                null,
-                OrderStatus.PLACED,
-                customer.getUser(),
-                "Order placed"
-        );
+    order.setCustomer(customer);
+    order.setRestaurant(restaurant);
+    order.setStatus(OrderStatus.PLACED);
+    order.setTotal(total);
 
-        // Idempotency record
-        IdempotencyKey keyRecord= new IdempotencyKey();
+    order.setDeliveryAddress(
+            request.deliveryAddress().trim()
+    );
 
-        keyRecord.setCustomer(customer);
+    order.setDeliveryLatitude(
+            request.deliveryLatitude().doubleValue()
+    );
 
-        keyRecord.setIdempotencyKey(idempotencyKey);
-
-        keyRecord.setRequestHash(requestHash);
-
-        keyRecord.setOrder(savedOrder);
-        
-        idempotencyKeyRepository.saveAndFlush(keyRecord);
+    order.setDeliveryLongitude(
+            request.deliveryLongitude().doubleValue()
+    );
 
 
-        // Step 8: Return response
+    Order savedOrder = orderRepository.save(order);
 
-        return orderMapper.toResponse(
-                savedOrder,
-                savedItems,
-                "PENDING"
-        );
-    }
+
+    List<OrderItem> savedItems =
+            saveOrderItems(savedOrder, request.items());
+
+
+    orderHistoryService.recordStatusChange(
+            savedOrder,
+            null,
+            OrderStatus.PLACED,
+            customer.getUser(),
+            "Order placed"
+    );
+
+
+    // Create the initial payment record
+
+    Payment payment =
+            paymentService.createPendingPayment(savedOrder);
+
+
+    // Store the idempotency key
+
+    IdempotencyKey keyRecord = new IdempotencyKey();
+
+    keyRecord.setCustomer(customer);
+    keyRecord.setIdempotencyKey(idempotencyKey);
+    keyRecord.setRequestHash(requestHash);
+    keyRecord.setOrder(savedOrder);
+
+    idempotencyKeyRepository.saveAndFlush(keyRecord);
+
+
+    // Return the actual payment status
+
+    return orderMapper.toResponse(
+            savedOrder,
+            savedItems,
+            payment.getStatus().name()
+    );
+}
+
 
 
     private List<OrderItem> saveOrderItems(

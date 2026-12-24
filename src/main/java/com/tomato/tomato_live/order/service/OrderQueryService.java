@@ -16,6 +16,8 @@ import com.tomato.tomato_live.order.mapper.OrderMapper;
 import com.tomato.tomato_live.order.repository.OrderItemRepository;
 import com.tomato.tomato_live.order.repository.OrderRepository;
 import com.tomato.tomato_live.order.repository.OrderStatusHistoryRepository;
+import com.tomato.tomato_live.payment.enums.PaymentStatus;
+import com.tomato.tomato_live.payment.service.PaymentService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -35,34 +37,29 @@ public class OrderQueryService {
 
     private final OrderMapper orderMapper;
 
+    private final PaymentService paymentService;
 
+    
     public OrderResponse getOrderById(UUID orderId) {
-
-        // Step 1: Retrieve order
 
         Order order = findOrder(orderId);
 
-
-        // Step 2: Validate ownership
-
         orderAccessService.validateReadAccess(order);
-
-
-        // Step 3: Retrieve order items
 
         List<OrderItem> items =
                 orderItemRepository.findByOrder_Id(orderId);
 
 
-        // Step 4: Convert entity into response DTO
+        PaymentStatus paymentStatus =
+                paymentService.getPaymentStatus(orderId);
+
 
         return orderMapper.toResponse(
                 order,
                 items,
-                "PENDING"
+                paymentStatus.name()
         );
     }
-
 
     public List<OrderStatusHistoryResponse> getOrderHistory(
             UUID orderId
