@@ -1,6 +1,8 @@
 
 package com.tomato.tomato_live.rider.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +23,10 @@ public interface RiderRepository
     Optional<Rider> findByUser_Id(UUID userId);
 
     Optional<Rider> findByIdAndActiveTrue(UUID id);
+
+    List<Rider> findByIdInAndActiveTrue(
+        Collection<UUID> riderIds
+    );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Rider r WHERE r.id = :id")
