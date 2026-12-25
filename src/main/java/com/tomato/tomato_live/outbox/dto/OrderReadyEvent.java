@@ -1,4 +1,3 @@
-
 package com.tomato.tomato_live.outbox.dto;
 
 import java.util.UUID;

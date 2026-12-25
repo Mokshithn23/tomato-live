@@ -11,7 +11,7 @@ import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
-
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.context.annotation.Bean;
@@ -28,6 +28,16 @@ public class RabbitMqConfig {
 
     public static final String ORDER_READY_ROUTING_KEY =
             "order.ready";
+
+
+    public static final String DISPATCH_DLX =
+        "tomato.dispatch.dlx";
+
+    public static final String DISPATCH_DLQ =
+        "tomato.dispatch.dlq";
+
+    public static final String DISPATCH_FAILED_ROUTING_KEY =
+        "dispatch.failed";
 
 
     @Bean
@@ -117,15 +127,64 @@ public class RabbitMqConfig {
     }
 
 
+
     @Bean
     public Binding dispatchBinding(
-            Queue dispatchQueue,
-            DirectExchange orderExchange
+
+                @Qualifier("dispatchQueue")
+                Queue dispatchQueue,
+
+                @Qualifier("orderExchange")
+                DirectExchange orderExchange
     ) {
 
         return BindingBuilder
+
                 .bind(dispatchQueue)
+
                 .to(orderExchange)
+
                 .with(ORDER_READY_ROUTING_KEY);
     }
+
+    
+    @Bean
+    public DirectExchange dispatchDeadLetterExchange() {
+
+        return new DirectExchange(
+                DISPATCH_DLX,
+                true,
+                false
+        );
+    }
+
+
+    @Bean
+    public Queue dispatchDeadLetterQueue() {
+
+        return QueueBuilder
+                .durable(DISPATCH_DLQ)
+                .build();
+    }
+
+
+    @Bean
+    public Binding dispatchDeadLetterBinding(
+
+                @Qualifier("dispatchDeadLetterQueue")
+                Queue queue,
+
+                @Qualifier("dispatchDeadLetterExchange")
+                DirectExchange exchange
+    ) {
+
+        return BindingBuilder
+
+                .bind(queue)
+
+                .to(exchange)
+
+                .with(DISPATCH_FAILED_ROUTING_KEY);
+    }
+
 }
