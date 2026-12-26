@@ -3,6 +3,7 @@ package com.tomato.tomato_live.order.repository;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Collection;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -58,5 +59,13 @@ public interface OrderRepository
             """)
     Optional<Order> findByIdForUpdate(
             @Param("orderId") UUID orderId
+    );
+
+    long countByStatusIn(Collection<OrderStatus> statuses);
+
+
+    boolean existsByRestaurant_IdAndStatusIn(
+            UUID restaurantId,
+            Collection<OrderStatus> statuses
     );
 }

@@ -3,6 +3,7 @@ package com.tomato.tomato_live.order.service;
 
 import org.springframework.stereotype.Service;
 
+import com.tomato.tomato_live.auth.controller.AuthController;
 import com.tomato.tomato_live.auth.security.AuthenticatedUser;
 import com.tomato.tomato_live.auth.security.SecurityUtils;
 import com.tomato.tomato_live.common.exception.ForbiddenException;
@@ -16,7 +17,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderTransitionAccessService {
 
+    private final AuthController authController;
     private final ActorAccessService actorAccessService;
+
+
+    // OrderTransitionAccessService(AuthController authController) {
+    //     this.authController = authController;
+    // }
 
 
     public void validateTransitionAccess(
@@ -39,11 +46,15 @@ public class OrderTransitionAccessService {
 
 
             case PICKED_UP, DELIVERED ->
-
-                throw new ForbiddenException(
-                        "Rider assignment is required " +
-                        "for this status transition"
-                );
+                {
+                    if(!"RIDER".equals(
+                        SecurityUtils.getCurrentRole().name()
+                    )){
+                        throw new ForbiddenException(
+                            "Only riders can pick up or deliver oders"
+                        );
+                    }
+                }
 
 
             case PLACED ->

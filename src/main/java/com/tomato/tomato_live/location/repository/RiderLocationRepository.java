@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Collection;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.geo.Distance;
@@ -310,5 +312,32 @@ public class RiderLocationRepository {
 
 
         return nearbyRiders;
+    }
+
+    public long countOnlineRiders(
+        Collection<UUID> activeRiderIds
+        ) {
+
+        Instant cutoff = Instant.now().minusSeconds(
+                locationProperties.offlineThresholdSeconds()
+        );
+
+        Set<String> onlineRiderIds =
+                redisTemplate.opsForZSet().rangeByScore(
+                        RedisKeys.RIDERS_LAST_SEEN,
+                        cutoff.toEpochMilli(),
+                        Double.POSITIVE_INFINITY
+                );
+
+        if (onlineRiderIds == null
+                || onlineRiderIds.isEmpty()) {
+
+                return 0L;
+        }
+
+        return activeRiderIds.stream()
+                .map(UUID::toString)
+                .filter(onlineRiderIds::contains)
+                .count();
     }
 }

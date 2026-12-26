@@ -1,18 +1,15 @@
+
 spring:
   application:
     name: tomato-live
 
   jackson:
     time-zone: Asia/Kolkata
-  
-  logging:
-    pattern:
-      dateformat: "yyyy-MM-dd HH:mm:ss.SSS,Asia/Kolkata"
-    
+
   datasource:
-    url: jdbc:postgresql://localhost:5432/tomato_db
-    username: ${DB_USERNAME:tomato}
-    password: ${DB_PASSWORD:tomato123}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tomato_db}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -28,16 +25,16 @@ spring:
 
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
       repositories:
         enabled: false
 
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
     publisher-confirm-type: correlated
     publisher-returns: true
     connection-timeout: 5s
@@ -50,8 +47,26 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
 
+logging:
+  pattern:
+    dateformat: "yyyy-MM-dd HH:mm:ss.SSS,Asia/Kolkata"
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+
+  swagger-ui:
+    enabled: true
+    path: /docs
+    operations-sorter: method
+    tags-sorter: alpha
+
+  paths-to-match:
+    - /api/**
+
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 management:
   endpoints:
@@ -67,7 +82,6 @@ app:
 
   eval:
     enabled: ${EVAL_ENABLED:false}
-    # enabled: true
 
   payment:
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET}

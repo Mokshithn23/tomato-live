@@ -49,10 +49,10 @@ public class RabbitMqConfig {
             @Value("${spring.rabbitmq.port:5672}")
             int port,
 
-            @Value("${spring.rabbitmq.username:guest}")
+            @Value("${spring.rabbitmq.username:username}")
             String username,
 
-            @Value("${spring.rabbitmq.password:guest}")
+            @Value("${spring.rabbitmq.password:password}")
             String password
 
     ) {

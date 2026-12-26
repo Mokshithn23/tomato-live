@@ -110,4 +110,8 @@ public interface RiderAssignmentRepository
             @Param("statuses")
             Collection<RiderAssignmentStatus> statuses
     );
+
+    long countByStatusIn(
+        Collection<RiderAssignmentStatus> statuses
+    );
 }

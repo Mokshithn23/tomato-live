@@ -33,4 +33,6 @@ public interface RiderRepository
     Optional<Rider> findByIdForUpdate(
             @Param("id") UUID id
     );
+    @Query("SELECT r.id FROM Rider r WHERE r.active = true")
+    List<UUID> findActiveRiderIds();
 }
