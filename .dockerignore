@@ -1,0 +1,15 @@
+target/
+.git/
+.idea/
+.vscode/
+.env
+.env.*
+start-local.bat
+start-local.ps1
+*.log
+*.iml
+*.pem
+*.key
+*.p12
+*.jks
+*.postman_environment.json
