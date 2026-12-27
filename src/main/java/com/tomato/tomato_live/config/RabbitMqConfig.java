@@ -1,19 +1,19 @@
 
 package com.tomato.tomato_live.config;
 
+import javax.net.ssl.SSLContext;
+
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
-
-import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -43,34 +43,49 @@ public class RabbitMqConfig {
     @Bean
     public ConnectionFactory rabbitConnectionFactory(
 
-            @Value("${spring.rabbitmq.host:localhost}")
-            String host,
+                @Value("${spring.rabbitmq.host:localhost}")
+                String host,
 
-            @Value("${spring.rabbitmq.port:5672}")
-            int port,
+                @Value("${spring.rabbitmq.port:5672}")
+                int port,
 
-            @Value("${spring.rabbitmq.username:username}")
-            String username,
+                @Value("${spring.rabbitmq.username}")
+                String username,
 
-            @Value("${spring.rabbitmq.password:password}")
-            String password
+                @Value("${spring.rabbitmq.password}")
+                String password,
 
-    ) {
+                @Value("${spring.rabbitmq.virtual-host:/}")
+                String virtualHost,
+
+                @Value("${spring.rabbitmq.ssl.enabled:false}")
+                boolean sslEnabled
+
+        ) throws Exception {
+
+        com.rabbitmq.client.ConnectionFactory rabbitFactory =
+                new com.rabbitmq.client.ConnectionFactory();
+
+        rabbitFactory.setHost(host);
+        rabbitFactory.setPort(port);
+        rabbitFactory.setUsername(username);
+        rabbitFactory.setPassword(password);
+        rabbitFactory.setVirtualHost(virtualHost);
+        rabbitFactory.setConnectionTimeout(5000);
+
+        if (sslEnabled) {
+                rabbitFactory.useSslProtocol(
+                        SSLContext.getDefault()
+                );
+
+                rabbitFactory.enableHostnameVerification();
+        }
 
         CachingConnectionFactory factory =
-                new CachingConnectionFactory(host, port);
-
-        factory.setUsername(username);
-
-        factory.setPassword(password);
-
-        factory.setVirtualHost("/");
-
-        factory.setConnectionTimeout(5000);
+                new CachingConnectionFactory(rabbitFactory);
 
         factory.setPublisherConfirmType(
-                CachingConnectionFactory
-                        .ConfirmType.CORRELATED
+                CachingConnectionFactory.ConfirmType.CORRELATED
         );
 
         factory.setPublisherReturns(true);

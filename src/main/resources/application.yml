@@ -1,4 +1,3 @@
-
 spring:
   application:
     name: tomato-live
@@ -6,19 +5,13 @@ spring:
   jackson:
     time-zone: Asia/Kolkata
 
-  # datasource:
-  #   url: ${DB_URL:jdbc:postgresql://localhost:5432/tomato_db}
-  #   username: ${DB_USERNAME}
-  #   password: ${DB_PASSWORD}
-  #   driver-class-name: org.postgresql.Driver
-
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/tomato_db}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
-  hikari:
+    hikari:
       maximum-pool-size: ${DB_POOL_SIZE:5}
       minimum-idle: 1
       connection-timeout: 30000
@@ -34,59 +27,34 @@ spring:
         jdbc:
           time_zone: UTC
 
-  # data:
-  #   redis:
-  #     host: ${REDIS_HOST:localhost}
-  #     port: ${REDIS_PORT:6379}
-  #     repositories:
-  #       enabled: false
-
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
-
       ssl:
         enabled: ${REDIS_SSL_ENABLED:false}
-
       repositories:
         enabled: false
 
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
 
+    ssl:
+      enabled: ${RABBITMQ_SSL_ENABLED:false}
+      validate-server-certificate: true
+      verify-hostname: true
 
-  # rabbitmq:
-  #   host: ${RABBITMQ_HOST:localhost}
-  #   port: ${RABBITMQ_PORT:5672}
-  #   username: ${RABBITMQ_USERNAME}
-  #   password: ${RABBITMQ_PASSWORD}
-  #   publisher-confirm-type: correlated
-  #   publisher-returns: true
-  #   connection-timeout: 5s
-  #   template:
-  #     mandatory: true
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    connection-timeout: 5s
 
-    rabbitmq:
-      host: ${RABBITMQ_HOST:localhost}
-      port: ${RABBITMQ_PORT:5672}
-      username: ${RABBITMQ_USERNAME}
-      password: ${RABBITMQ_PASSWORD}
-      virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
-
-      ssl:
-        enabled: ${RABBITMQ_SSL_ENABLED:false}
-        validate-server-certificate: true
-        verify-hostname: true
-
-      publisher-confirm-type: correlated
-      publisher-returns: true
-      connection-timeout: 5s
-
-      template:
-        mandatory: true
-
-
-
+    template:
+      mandatory: true
 
   flyway:
     enabled: true
